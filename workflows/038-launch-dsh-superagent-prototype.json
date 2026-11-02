@@ -1,0 +1,35 @@
+{
+ "name": "OA 038 - dsh-superagent verdict",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "a38-trigger",
+   "name": "Run",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [0, 0]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {"id": "v1", "name": "tool", "value": "dsh-superagent (github.com/deepseek-ai/dsh-superagent-prototype)", "type": "string"},
+      {"id": "v2", "name": "verdict", "value": "A free blueprint for teams with developers on GitHub, not a tool for owners this month. The README calls it a research prototype, not an official DeepSeek product.", "type": "string"},
+      {"id": "v3", "name": "cost", "value": "Code free (MIT). Runs as a bundle for DeepSeek Harness; Harness and model pricing are not listed in the README.", "type": "string"},
+      {"id": "v4", "name": "install", "value": "Ask your coding agent: Read SETUP.md in this repository and set up dsh-superagent with me. Manual route: docs/006-deployment.md.", "type": "string"}
+     ]
+    },
+    "options": {}
+   },
+   "id": "a38-verdict",
+   "name": "Verdict",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [260, 0]
+  }
+ ],
+ "connections": {
+  "Run": {"main": [[{"node": "Verdict", "type": "main", "index": 0}]]}
+ },
+ "settings": {"executionOrder": "v1"}
+}
