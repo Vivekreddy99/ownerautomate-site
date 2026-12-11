@@ -1,0 +1,28 @@
+{"name": "Ep40 - Review Reminder (daily check, one reminder after 3 days)", "nodes": [
+{"parameters": {"rule": {"interval": [{"triggerAtHour": 9}]}}, "id": "r1", "name": "Every Morning at 9", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0]},
+{"parameters": {"documentId": {"__rl": true, "mode": "id", "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"}, "sheetName": {"__rl": true, "mode": "name", "value": "Review Log"}, "options": {}}, "id": "r2", "name": "Read the Log", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [240, 0], "credentials": {"googleSheetsOAuth2Api": {"id": "sHiSaOHdDzOZoxnx", "name": "Google Sheets (OwnerAutomate)"}}},
+{"parameters": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2}, "conditions": [
+  {"id": "f1", "leftValue": "={{ $json.Reviewed }}", "rightValue": "", "operator": {"type": "string", "operation": "empty", "singleValue": true}},
+  {"id": "f2", "leftValue": "={{ $json['Reminder sent'] }}", "rightValue": "", "operator": {"type": "string", "operation": "empty", "singleValue": true}},
+  {"id": "f3", "leftValue": "={{ Math.round($today.diff(DateTime.fromISO(String($json['Request sent'])), 'days').days) }}", "rightValue": 3, "operator": {"type": "number", "operation": "gte"}}
+ ], "combinator": "and"}, "looseTypeValidation": true, "options": {}}, "id": "r3", "name": "Needs a Reminder", "type": "n8n-nodes-base.filter", "typeVersion": 2.2, "position": [480, 0]},
+{"parameters": {"sendTo": "={{ $json.Email }}", "subject": "=A quick reminder from Copperline Plumbing, {{ String($json.Customer).split(' ')[0] }}", "emailType": "text", "message": "=Hi {{ String($json.Customer).split(' ')[0] }},\n\nA few days ago {{ $json.Technician }} was out for: {{ $json.Job }}. We hope everything is still working well.\n\nIf you have a minute, a Google review really helps us:\nhttps://g.page/r/PASTE-YOUR-REVIEW-LINK/review\n\nThis is the only reminder we will send. And if anything is not right, reply here and the owner will call you.\n\nThank you,\nCopperline Plumbing", "options": {"appendAttribution": false, "senderName": "Copperline Plumbing"}}, "id": "r4", "name": "Send One Reminder", "type": "n8n-nodes-base.gmail", "typeVersion": 2.1, "position": [720, 0], "credentials": {"gmailOAuth2": {"id": "avT0HSTU0k73ksRU", "name": "Gmail (OwnerAutomate)"}}},
+{"parameters": {"operation": "update", "documentId": {"__rl": true, "mode": "id", "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"}, "sheetName": {"__rl": true, "mode": "name", "value": "Review Log"}, "columns": {"mappingMode": "defineBelow", "value": {
+  "Job ID": "={{ $('Needs a Reminder').item.json['Job ID'] }}",
+  "Reminder sent": "={{ $today.toFormat('yyyy-MM-dd') }}"
+ }, "matchingColumns": ["Job ID"], "schema": [
+  {"id": "Job ID", "displayName": "Job ID", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Customer", "displayName": "Customer", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+  {"id": "Email", "displayName": "Email", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+  {"id": "Job", "displayName": "Job", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+  {"id": "Technician", "displayName": "Technician", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+  {"id": "Request sent", "displayName": "Request sent", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+  {"id": "Reminder sent", "displayName": "Reminder sent", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Reviewed", "displayName": "Reviewed", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true}
+ ]}, "options": {"cellFormat": "RAW"}}, "id": "r5", "name": "Mark Reminder Sent", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [960, 0], "credentials": {"googleSheetsOAuth2Api": {"id": "sHiSaOHdDzOZoxnx", "name": "Google Sheets (OwnerAutomate)"}}}
+], "connections": {
+ "Every Morning at 9": {"main": [[{"node": "Read the Log", "type": "main", "index": 0}]]},
+ "Read the Log": {"main": [[{"node": "Needs a Reminder", "type": "main", "index": 0}]]},
+ "Needs a Reminder": {"main": [[{"node": "Send One Reminder", "type": "main", "index": 0}]]},
+ "Send One Reminder": {"main": [[{"node": "Mark Reminder Sent", "type": "main", "index": 0}]]}
+}, "settings": {"executionOrder": "v1", "timezone": "America/New_York"}}

@@ -1,0 +1,217 @@
+{
+ "name": "Ep41 - Appointment Reminders (day before + morning of)",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "triggerAtHour": 7
+      }
+     ]
+    }
+   },
+   "id": "m1",
+   "name": "Every Morning at 7",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Appointments"
+    },
+    "options": {}
+   },
+   "id": "m2",
+   "name": "Read Appointments",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    240,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sHiSaOHdDzOZoxnx",
+     "name": "Google Sheets (OwnerAutomate)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Your n8n address: the two buttons in the email open the Customer Reply webhook\nconst REPLY_URL = 'http://127.0.0.1:5678/webhook/ep41-reply';\n\n// 1. Today and tomorrow, in your time zone (workflow settings)\nconst today = $now.toFormat('yyyy-MM-dd');\nconst tomorrow = $now.plus({ days: 1 }).toFormat('yyyy-MM-dd');\nconst sentAt = $now.toFormat('yyyy-MM-dd HH:mm');\n\n// 2. Who is due: tomorrow's jobs without a day-before email,\n//    today's jobs without a morning-of email. Skip reschedules.\nconst out = [];\nfor (const a of $input.all().map(item => item.json)) {\n  if (!a.Email || a.Status === 'Reschedule') continue;\n  let when = '';\n  if (a.Date === tomorrow && !a['Day before']) when = 'Tomorrow';\n  if (a.Date === today && !a['Morning of']) when = 'Today';\n  if (!when) continue;\n\n  // 3. One email each, with a confirm link and a reschedule link\n  out.push({ json: {\n    job: a.Job,\n    when,\n    name: String(a.Customer).split(' ')[0],\n    email: a.Email,\n    service: a.Service,\n    address: a.Address,\n    window: a.Window,\n    day: DateTime.fromISO(a.Date).toFormat('cccc d LLLL'),\n    confirm: `${REPLY_URL}?j=${a.Job}&a=confirm`,\n    reschedule: `${REPLY_URL}?j=${a.Job}&a=reschedule`,\n    dayBefore: when === 'Tomorrow' ? sentAt : (a['Day before'] || ''),\n    morningOf: when === 'Today' ? sentAt : (a['Morning of'] || ''),\n  } });\n}\nreturn out;"
+   },
+   "id": "m3",
+   "name": "Who Gets a Reminder",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    480,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.email }}",
+    "subject": "={{ $json.when }}, {{ $json.window }}: your Northfield Heating & Air visit",
+    "emailType": "html",
+    "message": "=<p>Hi {{ $json.name }},</p><p>{{ $json.when }}, <b>{{ $json.day }}, between {{ $json.window }}</b>, our technician is coming for your {{ $json.service }} at {{ $json.address }}.</p><p>Will someone be home to let us in? One tap tells us.</p><p><a href=\"{{ $json.confirm }}\" style=\"display:inline-block;padding:12px 22px;background:#2e7d4f;color:#fff;text-decoration:none;border-radius:6px\">Yes, someone will be home</a> &nbsp; <a href=\"{{ $json.reschedule }}\" style=\"display:inline-block;padding:12px 22px;background:#1f6fb2;color:#fff;text-decoration:none;border-radius:6px\">I need to reschedule</a></p><p>Plans changed? Tapping reschedule is fine. We will call you to pick a new time, and the slot goes to someone who is waiting.</p><p>Northfield Heating &amp; Air</p>",
+    "options": {
+     "appendAttribution": false,
+     "senderName": "Northfield Heating & Air"
+    }
+   },
+   "id": "m4",
+   "name": "Send Reminder",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    720,
+    0
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "id": "avT0HSTU0k73ksRU",
+     "name": "Gmail (OwnerAutomate)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Appointments"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Job": "={{ $('Who Gets a Reminder').item.json.job }}",
+      "Day before": "={{ $('Who Gets a Reminder').item.json.dayBefore }}",
+      "Morning of": "={{ $('Who Gets a Reminder').item.json.morningOf }}"
+     },
+     "matchingColumns": [
+      "Job"
+     ],
+     "schema": [
+      {
+       "id": "Job",
+       "displayName": "Job",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "Day before",
+       "displayName": "Day before",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "Morning of",
+       "displayName": "Morning of",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ]
+    },
+    "options": {
+     "cellFormat": "RAW"
+    }
+   },
+   "id": "m5",
+   "name": "Mark as Sent",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    960,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sHiSaOHdDzOZoxnx",
+     "name": "Google Sheets (OwnerAutomate)"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Every Morning at 7": {
+   "main": [
+    [
+     {
+      "node": "Read Appointments",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Appointments": {
+   "main": [
+    [
+     {
+      "node": "Who Gets a Reminder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Who Gets a Reminder": {
+   "main": [
+    [
+     {
+      "node": "Send Reminder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send Reminder": {
+   "main": [
+    [
+     {
+      "node": "Mark as Sent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/New_York"
+ }
+}

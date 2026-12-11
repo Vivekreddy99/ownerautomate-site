@@ -1,0 +1,39 @@
+{"name": "Ep40 - Google Review Request After Every Job", "nodes": [
+{"parameters": {"formTitle": "Job Done", "formDescription": "Copperline Plumbing (example company). The technician fills this in on their phone when the job is finished.", "formFields": {"values": [{"fieldLabel": "Customer name", "requiredField": true}, {"fieldLabel": "Customer email", "fieldType": "email", "requiredField": true}, {"fieldLabel": "Job", "placeholder": "e.g. Water heater replacement", "requiredField": true}, {"fieldLabel": "Technician", "requiredField": true}]}, "options": {}}, "id": "b1", "name": "Job Done", "type": "n8n-nodes-base.formTrigger", "typeVersion": 2.2, "position": [0, 0], "webhookId": "ep40-job-done"},
+{"parameters": {"assignments": {"assignments": [
+ {"id": "s0", "name": "job_id", "value": "={{ 'J-' + $now.toFormat('MMdd-HHmm') }}", "type": "string"},
+ {"id": "s1", "name": "name", "value": "={{ $json['Customer name'] }}", "type": "string"},
+ {"id": "s1b", "name": "first", "value": "={{ String($json['Customer name']).split(' ')[0] }}", "type": "string"},
+ {"id": "s2", "name": "email", "value": "={{ $json['Customer email'] }}", "type": "string"},
+ {"id": "s3", "name": "job", "value": "={{ $json.Job }}", "type": "string"},
+ {"id": "s4", "name": "tech", "value": "={{ $json.Technician }}", "type": "string"},
+ {"id": "s5", "name": "review_link", "value": "https://g.page/r/PASTE-YOUR-REVIEW-LINK/review", "type": "string"},
+ {"id": "s6", "name": "sent", "value": "={{ $today.toFormat('yyyy-MM-dd') }}", "type": "string"}
+]}, "options": {}}, "id": "b2", "name": "Build Message", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [260, 0]},
+{"parameters": {"sendTo": "={{ $json.email }}", "subject": "=How did {{ $json.tech }} do today, {{ $json.first }}? (Copperline Plumbing)", "emailType": "text", "message": "=Hi {{ $json.first }},\n\nThanks for having us out today for: {{ $json.job }}.\n\nIf {{ $json.tech }} did a good job, a quick Google review helps a small local business more than you would think. It takes about a minute:\n{{ $json.review_link }}\n\nIf anything was not right, just reply to this email and the owner will call you.\n\nThanks again,\nCopperline Plumbing", "options": {"appendAttribution": false, "senderName": "Copperline Plumbing"}}, "id": "b3", "name": "Send Review Request", "type": "n8n-nodes-base.gmail", "typeVersion": 2.1, "position": [520, 0], "credentials": {"gmailOAuth2": {"id": "avT0HSTU0k73ksRU", "name": "Gmail (OwnerAutomate)"}}},
+{"parameters": {"operation": "append", "documentId": {"__rl": true, "mode": "id", "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"}, "sheetName": {"__rl": true, "mode": "name", "value": "Review Log"}, "columns": {"mappingMode": "defineBelow", "value": {
+  "Job ID": "={{ $('Build Message').item.json.job_id }}",
+  "Customer": "={{ $('Build Message').item.json.name }}",
+  "Email": "={{ $('Build Message').item.json.email }}",
+  "Job": "={{ $('Build Message').item.json.job }}",
+  "Technician": "={{ $('Build Message').item.json.tech }}",
+  "Request sent": "={{ $('Build Message').item.json.sent }}",
+  "Reminder sent": "",
+  "Reviewed": ""
+ }, "matchingColumns": [], "schema": [
+  {"id": "Job ID", "displayName": "Job ID", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Customer", "displayName": "Customer", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Email", "displayName": "Email", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Job", "displayName": "Job", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Technician", "displayName": "Technician", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Request sent", "displayName": "Request sent", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Reminder sent", "displayName": "Reminder sent", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+  {"id": "Reviewed", "displayName": "Reviewed", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false}
+ ]}, "options": {"cellFormat": "RAW"}}, "id": "b4", "name": "Log the Job", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [780, 0], "credentials": {"googleSheetsOAuth2Api": {"id": "sHiSaOHdDzOZoxnx", "name": "Google Sheets (OwnerAutomate)"}}},
+{"parameters": {"operation": "completion", "completionTitle": "=Review request sent to {{ $('Build Message').item.json.name }}", "completionMessage": "Logged in the sheet. If there is no review in 3 days, one polite reminder goes out. Next job.", "options": {}}, "id": "b5", "name": "Done", "type": "n8n-nodes-base.form", "typeVersion": 1, "position": [1040, 0]}
+], "connections": {
+ "Job Done": {"main": [[{"node": "Build Message", "type": "main", "index": 0}]]},
+ "Build Message": {"main": [[{"node": "Send Review Request", "type": "main", "index": 0}]]},
+ "Send Review Request": {"main": [[{"node": "Log the Job", "type": "main", "index": 0}]]},
+ "Log the Job": {"main": [[{"node": "Done", "type": "main", "index": 0}]]}
+}, "settings": {"executionOrder": "v1", "timezone": "America/New_York"}}

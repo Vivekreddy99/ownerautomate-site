@@ -1,0 +1,466 @@
+{
+ "name": "Ep41 - HVAC Appointments and Customer Replies",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "Book a service visit",
+    "formDescription": "Northfield Heating & Air. We email you the day before and the morning of, so you can confirm or reschedule in one tap.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Customer name",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Email",
+       "fieldType": "email",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Phone",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "What needs doing",
+       "placeholder": "Furnace not heating",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Address",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Date",
+       "fieldType": "date",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Arrival window",
+       "placeholder": "8-10 AM",
+       "requiredField": true
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "b1",
+   "name": "Booking Form",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "ep41-book-service"
+  },
+  {
+   "parameters": {
+    "jsCode": "// One row for the Appointments tab, from the booking form\nconst f = $input.first().json;\nreturn [{ json: {\n  Job: 'J-' + $now.toFormat('MMddHHmm'),\n  Booked: $now.toFormat('yyyy-MM-dd HH:mm'),\n  Customer: f['Customer name'],\n  Email: f['Email'],\n  Phone: f['Phone'],\n  Service: f['What needs doing'],\n  Address: f['Address'],\n  Date: f['Date'],\n  Window: f['Arrival window'],\n  Status: 'Booked',\n  'Day before': '',\n  'Morning of': '',\n  Replied: '',\n} }];"
+   },
+   "id": "b2",
+   "name": "New Appointment",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Appointments"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": []
+    },
+    "options": {
+     "cellFormat": "RAW"
+    }
+   },
+   "id": "b3",
+   "name": "Save Appointment",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    480,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sHiSaOHdDzOZoxnx",
+     "name": "Google Sheets (OwnerAutomate)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "=Booked: {{ $('New Appointment').item.json.Service }}",
+    "completionMessage": "=Thanks {{ $('New Appointment').item.json.Customer }}. Your technician arrives {{ $('New Appointment').item.json.Date }}, {{ $('New Appointment').item.json.Window }}. We will email you the day before and the morning of, so you can confirm or reschedule in one tap. Job {{ $('New Appointment').item.json.Job }}.",
+    "options": {}
+   },
+   "id": "b4",
+   "name": "Booked Page",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 1,
+   "position": [
+    720,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "path": "ep41-reply",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "r1",
+   "name": "Customer Reply",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    300
+   ],
+   "webhookId": "ep41-reply"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Appointments"
+    },
+    "filtersUI": {
+     "values": [
+      {
+       "lookupColumn": "Job",
+       "lookupValue": "={{ $json.query.j }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "r2",
+   "name": "Find Appointment",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    220,
+    300
+   ],
+   "alwaysOutputData": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sHiSaOHdDzOZoxnx",
+     "name": "Google Sheets (OwnerAutomate)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// 1. Which button the customer tapped: ?j=J-4103&a=confirm or a=reschedule\nconst q = $('Customer Reply').first().json.query;\nconst j = $input.first().json;\nconst move = q.a === 'reschedule';\n\n// 2. The new status for that row\nconst status = move ? 'Reschedule' : 'Confirmed';\nconst day = j.Date ? DateTime.fromISO(j.Date).toFormat('cccc d LLLL') : '';\nconst first = (j.Customer || '').split(' ')[0];\n\n// 3. The sentence the customer sees after the tap\nlet page = 'We could not find that appointment. Please call the office and we will sort it out.';\nif (j.Job && move) page = `No problem, ${first}. We have freed up ${day}, ${j.Window}. The office will call you at ${j.Phone} to pick a new time.`;\nif (j.Job && !move) page = `Thanks ${first}. You are confirmed for ${day}, ${j.Window}. Your technician will see you then.`;\n\nreturn [{ json: {\n  found: Boolean(j.Job),\n  Job: j.Job || q.j,\n  Status: status,\n  Replied: $now.toFormat('yyyy-MM-dd HH:mm'),\n  customer: j.Customer, phone: j.Phone, service: j.Service, address: j.Address, window: j.Window, day,\n  heading: !j.Job ? 'Appointment not found' : move ? 'We will call you to reschedule' : 'You are confirmed',\n  page,\n} }];"
+   },
+   "id": "r3",
+   "name": "Read the Reply",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Appointments"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Job": "={{ $json.Job }}",
+      "Status": "={{ $json.Status }}",
+      "Replied": "={{ $json.Replied }}"
+     },
+     "matchingColumns": [
+      "Job"
+     ],
+     "schema": [
+      {
+       "id": "Job",
+       "displayName": "Job",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "Status",
+       "displayName": "Status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "Replied",
+       "displayName": "Replied",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ]
+    },
+    "options": {
+     "cellFormat": "RAW"
+    }
+   },
+   "id": "r4",
+   "name": "Update Appointment",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    660,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sHiSaOHdDzOZoxnx",
+     "name": "Google Sheets (OwnerAutomate)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "=<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Northfield Heating &amp; Air</title></head><body style=\"margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef3f7;font-family:Helvetica,Arial,sans-serif;color:#1d2a35\"><div style=\"max-width:800px;margin:40px;padding:64px 72px;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.08);text-align:center\"><div style=\"font-size:22px;letter-spacing:.16em;text-transform:uppercase;color:#1f6fb2\">Northfield Heating &amp; Air</div><h1 style=\"font-size:54px;margin:24px 0\">{{ $('Read the Reply').item.json.heading }}</h1><p style=\"font-size:30px;line-height:1.5;margin:0\">{{ $('Read the Reply').item.json.page }}</p><p style=\"font-size:20px;color:#7a8896;margin-top:36px\">Job {{ $('Read the Reply').item.json.Job }} &middot; {{ $('Read the Reply').item.json.service }}</p></div></body></html>",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       }
+      ]
+     }
+    }
+   },
+   "id": "r5",
+   "name": "Reply Page",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    880,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $('Read the Reply').item.json.Status }}",
+       "rightValue": "Reschedule",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "c2",
+       "leftValue": "={{ $('Read the Reply').item.json.found }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "r6",
+   "name": "Wants to Reschedule?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1100,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "hello@ownerautomate.com",
+    "subject": "=Reschedule request: {{ $('Read the Reply').item.json.customer }}, {{ $('Read the Reply').item.json.day }} {{ $('Read the Reply').item.json.window }}",
+    "emailType": "text",
+    "message": "={{ $('Read the Reply').item.json.customer }} tapped reschedule on job {{ $('Read the Reply').item.json.Job }}.\n\nWas booked: {{ $('Read the Reply').item.json.day }}, {{ $('Read the Reply').item.json.window }}\nJob: {{ $('Read the Reply').item.json.service }}\nAddress: {{ $('Read the Reply').item.json.address }}\nCall them: {{ $('Read the Reply').item.json.phone }}\n\nThat slot is free again. Give it to someone on the waiting list.",
+    "options": {
+     "appendAttribution": false,
+     "senderName": "Northfield Booking Bot"
+    }
+   },
+   "id": "r7",
+   "name": "Tell the Office",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    1320,
+    200
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "id": "avT0HSTU0k73ksRU",
+     "name": "Gmail (OwnerAutomate)"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Booking Form": {
+   "main": [
+    [
+     {
+      "node": "New Appointment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "New Appointment": {
+   "main": [
+    [
+     {
+      "node": "Save Appointment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save Appointment": {
+   "main": [
+    [
+     {
+      "node": "Booked Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Customer Reply": {
+   "main": [
+    [
+     {
+      "node": "Find Appointment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Appointment": {
+   "main": [
+    [
+     {
+      "node": "Read the Reply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read the Reply": {
+   "main": [
+    [
+     {
+      "node": "Update Appointment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update Appointment": {
+   "main": [
+    [
+     {
+      "node": "Reply Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reply Page": {
+   "main": [
+    [
+     {
+      "node": "Wants to Reschedule?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wants to Reschedule?": {
+   "main": [
+    [
+     {
+      "node": "Tell the Office",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/New_York"
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "name": "Ep39 - Cleaning Instant Quote (price before they call someone else)",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "Get your cleaning price now",
+    "formDescription": "Fresh Nest Cleaning (example company). Answer a few questions and your price is on this screen and in your inbox in seconds.",
+    "formFields": {
+     "values": [
+      {"fieldLabel": "Your name", "requiredField": true},
+      {"fieldLabel": "Email", "fieldType": "email", "requiredField": true},
+      {"fieldLabel": "Phone", "requiredField": true},
+      {"fieldLabel": "Bedrooms", "fieldType": "number", "requiredField": true},
+      {"fieldLabel": "Bathrooms", "fieldType": "number", "requiredField": true},
+      {"fieldLabel": "How often?", "placeholder": "one time, every 2 weeks, weekly"},
+      {"fieldLabel": "Anything extra?", "placeholder": "deep clean, oven, fridge, windows"}
+     ]
+    },
+    "options": {}
+   },
+   "id": "c1",
+   "name": "Quote Request",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [0, 0],
+   "webhookId": "ep39-cleaning-quote"
+  },
+  {
+   "parameters": {
+    "documentId": {"__rl": true, "mode": "id", "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"},
+    "sheetName": {"__rl": true, "mode": "name", "value": "Cleaning Prices"},
+    "options": {}
+   },
+   "id": "c2",
+   "name": "Read Price List",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [240, 0],
+   "credentials": {"googleSheetsOAuth2Api": {"id": "sHiSaOHdDzOZoxnx", "name": "Google Sheets (OwnerAutomate)"}}
+  },
+  {
+   "parameters": {
+    "jsCode": "// 1. Your price list from the sheet, by keyword: base, bedroom, deep, oven, weekly...\nconst price = {};\nfor (const row of $input.all()) price[row.json.keyword] = Number(row.json.price);\n\n// 2. The customer's answers from the form\nconst form = $('Quote Request').first().json;\nconst beds = Number(form['Bedrooms']) || 0;\nconst baths = Number(form['Bathrooms']) || 0;\nconst often = String(form['How often?'] || '').toLowerCase();\nconst asked = String(form['Anything extra?'] || '').toLowerCase();\n\n// 3. Add it up, line by line\nconst lines = [\n  ['Base visit', price.base],\n  [`${beds} bedroom${beds === 1 ? '' : 's'}`, beds * price.bedroom],\n  [`${baths} bathroom${baths === 1 ? '' : 's'}`, baths * price.bathroom],\n];\nconst fixed = ['base', 'bedroom', 'bathroom', 'minimum', 'weekly', '2 weeks'];\nfor (const { json: row } of $input.all()) {\n  if (!fixed.includes(row.keyword) && asked.includes(row.keyword)) lines.push([row.item, Number(row.price)]);\n}\nconst extras = lines.slice(3).map(([item]) => item).join(', ') || 'none';\nconst subtotal = lines.reduce((total, [, amount]) => total + amount, 0);\n\n// 4. Regular customers: percent off every visit\nconst plan = /2 weeks|two weeks|biweekly|every other/.test(often) ? '2 weeks' : often.includes('week') ? 'weekly' : null;\nif (plan) lines.push([`${plan === 'weekly' ? 'Weekly' : 'Every 2 weeks'}: ${price[plan]}% off`, -Math.round(subtotal * price[plan] / 100)]);\nconst sum = lines.reduce((total, [, amount]) => total + amount, 0);\n\n// 5. Never below your minimum charge\nconst total = Math.max(sum, price.minimum);\nif (total > sum) lines.push(['Minimum charge top-up', total - sum]);\n\nreturn [{ json: {\n  quote: 'Q-' + $now.toFormat('MMdd-HHmm'),\n  name: form['Your name'],\n  first: String(form['Your name']).split(' ')[0],\n  email: form['Email'],\n  phone: form['Phone'],\n  beds, baths,\n  often: plan === 'weekly' ? 'Weekly' : plan ? 'Every 2 weeks' : 'One time',\n  extras,\n  breakdown: lines.map(([item, amount]) => `${item}: ${amount < 0 ? '-$' + -amount : '$' + amount}`).join('\\n'),\n  total,\n  price: '$' + total,\n  valid_until: $now.plus({ days: 14 }).toFormat('d LLLL'),\n  received: $now.toFormat('yyyy-MM-dd HH:mm'),\n} }];"
+   },
+   "id": "c3",
+   "name": "Price the Job",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [480, 0]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {"__rl": true, "mode": "id", "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"},
+    "sheetName": {"__rl": true, "mode": "name", "value": "Cleaning Quotes"},
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Received": "={{ $json.received }}",
+      "Quote": "={{ $json.quote }}",
+      "Name": "={{ $json.name }}",
+      "Email": "={{ $json.email }}",
+      "Phone": "={{ $json.phone }}",
+      "Bedrooms": "={{ $json.beds }}",
+      "Bathrooms": "={{ $json.baths }}",
+      "How often": "={{ $json.often }}",
+      "Extras": "={{ $json.extras }}",
+      "Total": "={{ $json.total }}",
+      "Status": "Quote sent"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {"id": "Received", "displayName": "Received", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Quote", "displayName": "Quote", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Name", "displayName": "Name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Email", "displayName": "Email", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Phone", "displayName": "Phone", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Bedrooms", "displayName": "Bedrooms", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Bathrooms", "displayName": "Bathrooms", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "How often", "displayName": "How often", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Extras", "displayName": "Extras", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Total", "displayName": "Total", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Status", "displayName": "Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false}
+     ]
+    },
+    "options": {}
+   },
+   "id": "c4",
+   "name": "Log the Quote",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [720, 0],
+   "credentials": {"googleSheetsOAuth2Api": {"id": "sHiSaOHdDzOZoxnx", "name": "Google Sheets (OwnerAutomate)"}}
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Price the Job').item.json.email }}",
+    "subject": "=Your Fresh Nest cleaning price: {{ $('Price the Job').item.json.price }} ({{ $('Price the Job').item.json.quote }})",
+    "emailType": "text",
+    "message": "=Hi {{ $('Price the Job').item.json.first }}, your cleaning price is {{ $('Price the Job').item.json.price }} per visit. Here is how it adds up:\n\n{{ $('Price the Job').item.json.breakdown }}\n\nTotal: {{ $('Price the Job').item.json.price }} ({{ $('Price the Job').item.json.often }})\n\nThis price is fixed for the home you described and holds until {{ $('Price the Job').item.json.valid_until }}. If the home is bigger than described, we tell you before we start, never after.\n\nTo book, reply to this email with a day that suits you. We will call you to confirm.\n\nFresh Nest Cleaning\nQuote {{ $('Price the Job').item.json.quote }}",
+    "options": {"appendAttribution": false, "senderName": "Fresh Nest Cleaning"}
+   },
+   "id": "c5",
+   "name": "Email the Customer",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [960, 0],
+   "credentials": {"gmailOAuth2": {"id": "avT0HSTU0k73ksRU", "name": "Gmail (OwnerAutomate)"}}
+  },
+  {
+   "parameters": {
+    "sendTo": "hello@ownerautomate.com",
+    "subject": "=Fresh Nest new quote: {{ $('Price the Job').item.json.price }} to {{ $('Price the Job').item.json.name }}, call {{ $('Price the Job').item.json.phone }}",
+    "emailType": "text",
+    "message": "=New quote sent at {{ $('Price the Job').item.json.received }}.\n\n{{ $('Price the Job').item.json.name }}\nPhone: {{ $('Price the Job').item.json.phone }}\nEmail: {{ $('Price the Job').item.json.email }}\n{{ $('Price the Job').item.json.beds }} bed, {{ $('Price the Job').item.json.baths }} bath, {{ $('Price the Job').item.json.often }}\nExtras: {{ $('Price the Job').item.json.extras }}\n\nPrice sent: {{ $('Price the Job').item.json.price }} ({{ $('Price the Job').item.json.quote }})\n\nThey already have the price. A call now books the job.",
+    "options": {"appendAttribution": false, "senderName": "Quote Robot"}
+   },
+   "id": "c6",
+   "name": "Tell the Owner",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [1200, 0],
+   "credentials": {"gmailOAuth2": {"id": "avT0HSTU0k73ksRU", "name": "Gmail (OwnerAutomate)"}}
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "=Your price: {{ $('Price the Job').item.json.price }}",
+    "completionMessage": "=Thanks {{ $('Price the Job').item.json.first }}. The full breakdown is in your inbox now. Reply to that email to book.",
+    "options": {}
+   },
+   "id": "c7",
+   "name": "Price on Screen",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 1,
+   "position": [1440, 0]
+  }
+ ],
+ "connections": {
+  "Quote Request": {"main": [[{"node": "Read Price List", "type": "main", "index": 0}]]},
+  "Read Price List": {"main": [[{"node": "Price the Job", "type": "main", "index": 0}]]},
+  "Price the Job": {"main": [[{"node": "Log the Quote", "type": "main", "index": 0}]]},
+  "Log the Quote": {"main": [[{"node": "Email the Customer", "type": "main", "index": 0}]]},
+  "Email the Customer": {"main": [[{"node": "Tell the Owner", "type": "main", "index": 0}]]},
+  "Tell the Owner": {"main": [[{"node": "Price on Screen", "type": "main", "index": 0}]]}
+ },
+ "settings": {"executionOrder": "v1", "timezone": "America/New_York"}
+}
