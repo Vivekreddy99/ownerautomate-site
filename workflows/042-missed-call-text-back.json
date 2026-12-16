@@ -1,0 +1,155 @@
+{
+ "name": "Ep42 - Missed Call Text Back (example electrician)",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "ep42-missed-call",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "m1",
+   "name": "Call Status from Twilio",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [0, 0],
+   "webhookId": "ep42-missed-call"
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Hangup/></Response>",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {"name": "Content-Type", "value": "text/xml"}
+      ]
+     }
+    }
+   },
+   "id": "m2",
+   "name": "Reply to Twilio",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [240, 0]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2},
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ ['no-answer', 'busy', 'failed', 'canceled'].includes($json.body.DialCallStatus || $json.body.CallStatus) }}",
+       "rightValue": true,
+       "operator": {"type": "boolean", "operation": "true", "singleValue": true}
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "m3",
+   "name": "Missed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [480, 0]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {"id": "a1", "name": "Time", "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}", "type": "string"},
+      {"id": "a2", "name": "Caller", "value": "={{ $json.body.From }}", "type": "string"},
+      {"id": "a3", "name": "Calling from", "value": "={{ $json.body.FromCity }}, {{ $json.body.FromState }}", "type": "string"},
+      {"id": "a4", "name": "Call result", "value": "={{ $json.body.DialCallStatus || $json.body.CallStatus }}", "type": "string"},
+      {"id": "a5", "name": "Business number", "value": "={{ $json.body.To }}", "type": "string"},
+      {"id": "a6", "name": "Text", "value": "Sorry we missed you! This is Brightline Electric. What do you need help with? Reply here and we will call you right back.", "type": "string"}
+     ]
+    },
+    "options": {}
+   },
+   "id": "m4",
+   "name": "Build the Lead",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [720, -100]
+  },
+  {
+   "parameters": {
+    "from": "={{ $json['Business number'] }}",
+    "to": "={{ $json.Caller }}",
+    "message": "={{ $json.Text }}",
+    "options": {}
+   },
+   "id": "m5",
+   "name": "Text the Caller",
+   "type": "n8n-nodes-base.twilio",
+   "typeVersion": 1,
+   "position": [960, -100],
+   "disabled": true,
+   "notes": "Switched off in this demo: no Twilio account is connected. Add your Twilio credential, then right-click > Activate."
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {"__rl": true, "mode": "id", "value": "1PnZPMQ0HL8fnU0Kd5x6GahTqRzaKjW6WL-gmVAWtx2s"},
+    "sheetName": {"__rl": true, "mode": "name", "value": "Missed Calls"},
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Time": "={{ $('Build the Lead').item.json.Time }}",
+      "Caller": "={{ $('Build the Lead').item.json.Caller }}",
+      "Calling from": "={{ $('Build the Lead').item.json['Calling from'] }}",
+      "Call result": "={{ $('Build the Lead').item.json['Call result'] }}",
+      "Text": "={{ $('Build the Lead').item.json.Text }}",
+      "Text status": "={{ $json.sid ? 'Sent' : 'Not sent: Twilio step off (demo)' }}",
+      "Called back": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {"id": "Time", "displayName": "Time", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Caller", "displayName": "Caller", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Calling from", "displayName": "Calling from", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Call result", "displayName": "Call result", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Text", "displayName": "Text", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Text status", "displayName": "Text status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+      {"id": "Called back", "displayName": "Called back", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false}
+     ]
+    },
+    "options": {"cellFormat": "RAW"}
+   },
+   "id": "m6",
+   "name": "Log the Lead",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [1200, -100],
+   "credentials": {"googleSheetsOAuth2Api": {"id": "sHiSaOHdDzOZoxnx", "name": "Google Sheets (OwnerAutomate)"}}
+  },
+  {
+   "parameters": {
+    "sendTo": "hello@ownerautomate.com",
+    "subject": "=Missed call: {{ $('Build the Lead').item.json.Caller }} from {{ $('Build the Lead').item.json['Calling from'] }} (Brightline Electric)",
+    "emailType": "text",
+    "message": "=You missed a call at {{ $('Build the Lead').item.json.Time }}.\n\nCaller: {{ $('Build the Lead').item.json.Caller }}\nCalling from: {{ $('Build the Lead').item.json['Calling from'] }}\n\nThis text goes back to them:\n\"{{ $('Build the Lead').item.json.Text }}\"\nText status: {{ $('Text the Caller').item.json.sid ? 'Sent' : 'Not sent: Twilio step off (demo)' }}\n\nCall them back: {{ $('Build the Lead').item.json.Caller }}\nEvery missed call is logged in the Missed Calls tab of your sheet.",
+    "options": {"appendAttribution": false, "senderName": "Brightline Missed Calls"}
+   },
+   "id": "m7",
+   "name": "Email the Owner",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [1440, -100],
+   "credentials": {"gmailOAuth2": {"id": "avT0HSTU0k73ksRU", "name": "Gmail (OwnerAutomate)"}}
+  }
+ ],
+ "connections": {
+  "Call Status from Twilio": {"main": [[{"node": "Reply to Twilio", "type": "main", "index": 0}]]},
+  "Reply to Twilio": {"main": [[{"node": "Missed?", "type": "main", "index": 0}]]},
+  "Missed?": {"main": [[{"node": "Build the Lead", "type": "main", "index": 0}], []]},
+  "Build the Lead": {"main": [[{"node": "Text the Caller", "type": "main", "index": 0}]]},
+  "Text the Caller": {"main": [[{"node": "Log the Lead", "type": "main", "index": 0}]]},
+  "Log the Lead": {"main": [[{"node": "Email the Owner", "type": "main", "index": 0}]]}
+ },
+ "settings": {"executionOrder": "v1", "timezone": "America/New_York"}
+}
