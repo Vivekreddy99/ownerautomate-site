@@ -6,7 +6,7 @@ function apply(){
  const category=buttons.find(b=>b.getAttribute('aria-pressed')==='true').dataset.filter;
  let total=0;
  for(const row of rows){
-  row.hidden=!!((category && row.dataset.kind!==category)||!terms.every(t=>row.textContent.toLowerCase().includes(t)));
+  row.hidden=!!((category && row.dataset.kind!==category)||!terms.every(t=>(row.textContent+' '+(row.dataset.terms||'')).toLowerCase().includes(t)));
   if(!row.hidden) total++;
  }
  document.querySelector('#empty').hidden=total>0;
