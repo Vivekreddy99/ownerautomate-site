@@ -1,4 +1,4 @@
-# CADCraft cheat sheet (OwnerAutomate ep 029, 12 October 2026)
+# CADCraft cheat sheet (Repo to Reality ep 029, 12 October 2026)
 
 CADCraft is a free, open-source, AutoCAD-style 2D drafting app written in Rust by the ArtCraft team.
 Repo: https://github.com/storytold/cadcraft · Downloads: https://github.com/storytold/cadcraft/releases/latest

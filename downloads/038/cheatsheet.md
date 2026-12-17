@@ -1,4 +1,4 @@
-# dsh-superagent cheat sheet (OwnerAutomate ep 038)
+# dsh-superagent cheat sheet (Repo to Reality ep 038)
 
 Repo: https://github.com/deepseek-ai/dsh-superagent-prototype
 Facts from the README and GitHub repo data, pulled 2 November 2026. Not installed or run on camera.

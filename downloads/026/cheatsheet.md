@@ -1,4 +1,4 @@
-# Universal Modder tutorial: every command (OwnerAutomate ep 026)
+# Universal Modder tutorial: every command (Repo to Reality ep 026)
 
 Shot 2026-10-06, 14:23–14:47 EDT (~24 min) on this Ubuntu 24.04 box as user vvrb, no sudo. Everything happened on this machine; nothing staged or re-enacted. (Written by the shoot agent; saved by the orchestrator because the agent's write was blocked.)
 

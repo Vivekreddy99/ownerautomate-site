@@ -1,4 +1,4 @@
-# Mika cheat sheet (OwnerAutomate ep 037)
+# Mika cheat sheet (Repo to Reality ep 037)
 
 Repo: https://github.com/wangzan101/Mika (created 2026-10-29, Kotlin, Apache-2.0). Latest release checked: v0.1.26, 31 Oct 2026.
 Everything below is what the project's README says, checked on 2026-10-31. The app was not installed or tested for this video: it is an Android APK.

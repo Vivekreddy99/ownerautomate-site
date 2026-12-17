@@ -1,6 +1,6 @@
 # Anatomy (Claude Code skill): one-page cheat sheet
 
-OwnerAutomate episode 028 · checked 2026-10-12 · repo: https://github.com/wheresryan22/anatomy · site: https://skills.wheresryan.sh/anatomy
+Repo to Reality episode 028 · checked 2026-10-12 · repo: https://github.com/wheresryan22/anatomy · site: https://skills.wheresryan.sh/anatomy
 
 ## What it is
 A free, MIT-licensed agent skill by Ryan (@wheresryan22). You name an idea in one line; Claude invents a physical machine whose working *is* the idea and builds it as an interactive isometric figure (SVG, optional WebGL shaders, beta 3D mode). Runs in Claude Code, OpenCode and Codex. About 4,600 GitHub stars four days after it was created (2026-10-08); v1.0.0 released 2026-10-10.

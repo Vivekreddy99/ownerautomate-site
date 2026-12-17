@@ -1,7 +1,7 @@
-# laya-mlx cheat sheet (OwnerAutomate ep 22)
+# laya-mlx cheat sheet (Repo to Reality ep 22)
 
 Repo: https://github.com/mizorewww/laya-mlx · PyPI: https://pypi.org/project/laya-mlx/ · Apache-2.0 · checked 1 Oct 2026.
-Everything below comes from the project's README. Speed and accuracy figures are the author's claims; OwnerAutomate did not re-run them.
+Everything below comes from the project's README. Speed and accuracy figures are the author's claims; Repo to Reality did not re-run them.
 
 ## What it is
 A Python library that runs the Laya decision models (by Convai Innovations) natively on Apple Silicon with Apple's MLX framework. You give it a message plus typed questions; it returns probabilities in one pass. It writes no text ("0 output tokens"), uses no PyTorch and no cloud API. It is an independent port, not an official Convai Innovations release.
@@ -80,7 +80,7 @@ The context limit includes your instructions, options and the message. The READM
 - Training and fine-tuning are not in this repo; they stay in the upstream Laya project.
 - Model weights are by Convai Innovations: read each Hugging Face model card's license before commercial use.
 
-## Sketch: self-hosted n8n on the same Mac (untested by OwnerAutomate)
+## Sketch: self-hosted n8n on the same Mac (untested by Repo to Reality)
 The README ships a command line:
 ```bash
 laya-mlx predict --model aac6fef/laya-mlx --state "I was billed twice." --questions questions.json
@@ -88,4 +88,4 @@ laya-mlx predict --model aac6fef/laya-mlx --state "I was billed twice." --questi
 (The README shows it as `uv run laya-mlx predict` from a checkout; see `examples/questions.json` in the repo for the questions file.) A self-hosted n8n running on that Mac could call this from an Execute Command node and route on the result with an IF or Switch node. n8n Cloud cannot run local commands.
 
 ## Verdict
-Not yet for most owners: keep the classifier you have. Yes if a Mac already runs in your office and you have a developer: free, private, millisecond email sorting is a real win. (OwnerAutomate's opinion, not a claim from the project.)
+Not yet for most owners: keep the classifier you have. Yes if a Mac already runs in your office and you have a developer: free, private, millisecond email sorting is a real win. (Repo to Reality's opinion, not a claim from the project.)

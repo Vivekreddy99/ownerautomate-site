@@ -1,7 +1,7 @@
-# universal-modder cheat sheet (OwnerAutomate ep 25)
+# universal-modder cheat sheet (Repo to Reality ep 25)
 
 Repo: https://github.com/rehan-remade/universal-modder · MIT license · created 30 Sept 2026 · checked 3 Oct 2026.
-Everything below comes from the project's README and repo page. The examples are the author's own sessions; OwnerAutomate did not run a mod for this video.
+Everything below comes from the project's README and repo page. The examples are the author's own sessions; Repo to Reality did not run a mod for this video.
 
 ## What it is
 Skills, a command-line tool (`um`) and a shared knowledge base that let an AI coding agent mod almost any PC game you own. The README lists Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, "or anything that reads AGENTS.md". Art, 3D, sound and video come from fal.

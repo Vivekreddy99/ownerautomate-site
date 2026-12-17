@@ -1,4 +1,4 @@
-# gpu-unlock cheat sheet (OwnerAutomate ep 036)
+# gpu-unlock cheat sheet (Repo to Reality ep 036)
 
 Repo: https://github.com/Zagitta/gpu-unlock (created 2026-10-18, v2.0.0, GPL-2.0 kernel module)
 Everything below is what the project's README says, checked on 2026-10-28. Not installed or benchmarked for this video.

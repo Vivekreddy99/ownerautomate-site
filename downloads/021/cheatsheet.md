@@ -1,4 +1,4 @@
-# AIHOT cheat sheet (OwnerAutomate ep 21)
+# AIHOT cheat sheet (Repo to Reality ep 21)
 
 Repo: https://github.com/KKKKhazix/AIHOT · Live site: https://aihot.news · MIT license · checked 30 Sep 2026.
 Everything below comes from the project's README and docs (in Chinese), translated. Where it's the project's claim, it says so.
