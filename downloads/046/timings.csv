@@ -1,0 +1,3 @@
+Device,Precision,Warmup_s,Run_1_s,Run_2_s,Run_3_s
+Ryzen 9 7900 (8 threads),INT8,3.466,3.395,3.455,3.668
+RTX 3080,FP16,1.467,1.167,1.115,1.023
